@@ -150,7 +150,15 @@ export default function MonitoringStations() {
   const staleCount = stations.filter(
     (station) => station.freshness === 'stale',
   ).length
+    const sortedStations = [...stations].sort((a, b) => {
+    const priority = {
+      fresh: 0,
+      aging: 1,
+      stale: 2,
+    }
 
+    return priority[a.freshness] - priority[b.freshness]
+  })
   return (
     <section>
       <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4">
@@ -240,7 +248,7 @@ export default function MonitoringStations() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
-            {stations.map((station) => {
+            {sortedStations.map((station) => {
               const status = getStatus(station.freshness)
 
               const distance = calculateDistance(
