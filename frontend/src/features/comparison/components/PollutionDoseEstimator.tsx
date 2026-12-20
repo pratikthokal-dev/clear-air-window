@@ -25,18 +25,72 @@ function distanceFromGround(station: MonitoringStation) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
+function formatAge(minutes: number) {
+  if (!Number.isFinite(minutes) || minutes < 0) return 'Unknown'
+  if (minutes < 1) return 'Less than a minute ago'
+
+  if (minutes < 60) {
+    const value = Math.floor(minutes)
+    return `${value} ${value === 1 ? 'minute' : 'minutes'} ago`
+  }
+
+  const hours = Math.floor(minutes / 60)
+
+  if (hours < 24) {
+    return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+  }
+
+  const days = Math.floor(hours / 24)
+  return `${days} ${days === 1 ? 'day' : 'days'} ago`
+}
+
 export default function PollutionDoseEstimator({ stations }: Props) {
   const [duration, setDuration] = useState(90)
   const [breathingRate, setBreathingRate] = useState(30)
+  const [selectedStationId, setSelectedStationId] = useState('auto')
 
-  const nearestStation = [...stations].sort(
-    (a, b) => distanceFromGround(a) - distanceFromGround(b),
-  )[0]
+  const usableStations = stations
+    .filter((station) => {
+      return (
+        station.parameter.trim().toLowerCase() === 'pm25' &&
+        station.unit.trim().toLowerCase() === 'ug/m3' &&
+        Number.isFinite(station.value) &&
+        station.value >= 0 &&
+        Number.isFinite(station.latitude) &&
+        Number.isFinite(station.longitude) &&
+        station.latitude >= -90 &&
+        station.latitude <= 90 &&
+        station.longitude >= -180 &&
+        station.longitude <= 180 &&
+        Number.isFinite(station.age_minutes) &&
+        station.age_minutes >= 0 &&
+        (station.freshness === 'fresh' ||
+          station.freshness === 'aging')
+      )
+    })
+    .sort(
+      (a, b) => distanceFromGround(a) - distanceFromGround(b),
+    )
 
-  const estimatedDose =
-    nearestStation && nearestStation.freshness !== 'stale'
-      ? (nearestStation.value * breathingRate * duration) / 1_000_000
-      : null
+  const nearestStation = usableStations[0]
+
+  const manuallySelectedStation = usableStations.find(
+    (station) => String(station.station_id) === selectedStationId,
+  )
+
+  const selectedStation =
+    selectedStationId === 'auto' || !manuallySelectedStation
+      ? nearestStation
+      : manuallySelectedStation
+
+  const displayedSelection =
+    manuallySelectedStation && selectedStationId !== 'auto'
+      ? selectedStationId
+      : 'auto'
+
+  const estimatedDose = selectedStation
+    ? (selectedStation.value * breathingRate * duration) / 1_000_000
+    : null
 
   return (
     <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
@@ -49,14 +103,40 @@ export default function PollutionDoseEstimator({ stations }: Props) {
         </p>
       </div>
 
-      {!nearestStation ? (
-        <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
-          Station data is unavailable. The estimate cannot be calculated.
+      <div className="mb-4">
+        <label className="mb-2 block text-sm font-medium text-slate-700">
+          Select monitoring station
+        </label>
+
+        <select
+          value={displayedSelection}
+          onChange={(event) => setSelectedStationId(event.target.value)}
+          disabled={usableStations.length === 0}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-slate-900"
+        >
+          <option value="auto">Auto (nearest usable station)</option>
+
+          {usableStations.map((station) => (
+            <option
+              key={station.station_id}
+              value={String(station.station_id)}
+            >
+              {station.station_name} — {station.value} {station.unit} —{' '}
+              {station.freshness}
+            </option>
+          ))}
+        </select>
+
+        <p className="mt-2 text-xs text-slate-500">
+          Stations are sorted by distance from COEP College Ground.
+          Stale readings are excluded.
         </p>
-      ) : nearestStation.freshness === 'stale' ? (
+      </div>
+
+      {!selectedStation ? (
         <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
-          The nearest station reading is stale. A reliable dose estimate
-          cannot be provided.
+          No usable fresh or aging PM2.5 station reading is available.
+          The estimate cannot be calculated.
         </p>
       ) : (
         <>
@@ -71,7 +151,9 @@ export default function PollutionDoseEstimator({ stations }: Props) {
                 max="600"
                 value={duration}
                 onChange={(event) =>
-                  setDuration(Math.max(1, Math.min(600, Number(event.target.value))))
+                  setDuration(
+                    Math.max(1, Math.min(600, Number(event.target.value))),
+                  )
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
               />
@@ -100,21 +182,36 @@ export default function PollutionDoseEstimator({ stations }: Props) {
             <p className="text-sm text-slate-300">
               Estimated inhaled PM2.5 mass
             </p>
+
             <p className="mt-2 text-3xl font-bold">
               {estimatedDose?.toFixed(4)} mg
             </p>
+
             <p className="mt-2 text-xs text-slate-300">
-              Based on {nearestStation.value} {nearestStation.unit} from{' '}
-              {nearestStation.station_name}.
+              Based on {selectedStation.value} {selectedStation.unit} from{' '}
+              {selectedStation.station_name}.
+            </p>
+
+            <p className="mt-1 text-xs text-slate-300">
+              Measurement age: {formatAge(selectedStation.age_minutes)}
+              {' · '}
+              Status: {selectedStation.freshness}
+            </p>
+
+            <p className="mt-1 text-xs text-slate-300">
+              Distance from COEP College Ground:{' '}
+              {distanceFromGround(selectedStation).toFixed(2)} km
             </p>
           </div>
 
           <p className="mt-4 text-xs text-slate-500">
-            Formula: concentration × breathing rate × duration.
-            This is an approximate inhaled mass, not the amount deposited
-            in the lungs or a measure of health damage. The station reading
-            may differ from actual conditions at the ground. Breathing rate
-            is an adjustable assumption, not a personal measurement.
+            Formula: PM2.5 concentration × breathing rate × duration.
+            Concentration is assumed constant throughout the session, as is
+            the selected breathing rate. This estimates inhaled PM2.5 mass,
+            not the amount deposited in the lungs or a measure of health
+            damage. The nearby station reading may differ from actual
+            conditions at the ground. Breathing rate is an adjustable
+            assumption, not a personal measurement.
           </p>
         </>
       )}
