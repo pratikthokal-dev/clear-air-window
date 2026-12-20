@@ -20,25 +20,35 @@ table = dynamodb.Table(TABLE_NAME)
 def decimal_converter(value):
     if isinstance(value, Decimal):
         return int(value) if value % 1 == 0 else float(value)
+
     raise TypeError(f"Unsupported type: {type(value)}")
 
 
 def lambda_handler(event, context):
     try:
         response = table.query(
-            KeyConditionExpression=Key("PK").eq("CITY#PUNE")
+            KeyConditionExpression=(
+                Key("PK").eq("CITY#PUNE") &
+                Key("SK").begins_with("STATION#")
+            )
         )
 
         items = response.get("Items", [])
 
         while "LastEvaluatedKey" in response:
             response = table.query(
-                KeyConditionExpression=Key("PK").eq("CITY#PUNE"),
+                KeyConditionExpression=(
+                    Key("PK").eq("CITY#PUNE") &
+                    Key("SK").begins_with("STATION#")
+                ),
                 ExclusiveStartKey=response["LastEvaluatedKey"]
             )
+
             items.extend(response.get("Items", []))
 
-        items.sort(key=lambda item: item.get("station_name", ""))
+        items.sort(
+            key=lambda item: item.get("station_name", "")
+        )
 
         body = {
             "city": "Pune",
@@ -54,7 +64,10 @@ def lambda_handler(event, context):
                 "Access-Control-Allow-Headers": "Content-Type",
                 "Access-Control-Allow-Methods": "GET,OPTIONS"
             },
-            "body": json.dumps(body, default=decimal_converter)
+            "body": json.dumps(
+                body,
+                default=decimal_converter
+            )
         }
 
     except Exception:
