@@ -42,15 +42,28 @@ function calculateDistance(
 }
 
 function formatAge(minutes: number) {
-  if (minutes < 1) return 'Less than a minute ago'
-  if (minutes < 60) return `${minutes} minutes ago`
+  if (!Number.isFinite(minutes) || minutes < 0) {
+    return 'Unknown'
+  }
+
+  if (minutes < 1) {
+    return 'Less than a minute ago'
+  }
+
+  if (minutes < 60) {
+    const value = Math.floor(minutes)
+    return `${value} ${value === 1 ? 'minute' : 'minutes'} ago`
+  }
 
   const hours = Math.floor(minutes / 60)
 
-  if (hours < 24) return `${hours} hours ago`
+  if (hours < 24) {
+    return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+  }
 
   const days = Math.floor(hours / 24)
-  return `${days} days ago`
+
+  return `${days} ${days === 1 ? 'day' : 'days'} ago`
 }
 
 function getStatus(freshness: MonitoringStation['freshness']) {
@@ -76,9 +89,18 @@ function getStatus(freshness: MonitoringStation['freshness']) {
 export default function MonitoringStations() {
   const [stations, setStations] = useState<MonitoringStation[]>([])
   const [loading, setLoading] = useState(true)
+
   const [error, setError] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [currentTime, setCurrentTime] = useState(Date.now())
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(Date.now())
+    }, 60 * 1000)
+
+    return () => clearInterval(timer)
+  }, [])
   async function loadStations() {
     try {
       setLoading(true)
@@ -139,18 +161,62 @@ export default function MonitoringStations() {
     )
   }
 
-  const freshCount = stations.filter(
+
+  // Calculate live measurement age and freshness
+  const updatedStations: MonitoringStation[] = stations.map((station) => {
+    const measurementTime = new Date(
+      station.measurement_time_utc,
+    ).getTime()
+
+    if (!Number.isFinite(measurementTime)) {
+      return {
+        ...station,
+        age_minutes: Number.NaN,
+        freshness: 'stale' as const,
+      }
+    }
+
+    const elapsedMinutes = (currentTime - measurementTime) / 60000
+
+if (elapsedMinutes < 0) {
+  return {
+    ...station,
+    age_minutes: Number.NaN,
+    freshness: 'stale' as const,
+  }
+}
+
+const ageMinutes = Math.floor(elapsedMinutes)
+
+    const freshness =
+      ageMinutes <= 60
+        ? 'fresh'
+        : ageMinutes <= 180
+          ? 'aging'
+          : 'stale'
+
+    return {
+      ...station,
+      age_minutes: ageMinutes,
+      freshness,
+    }
+  })
+
+  // Calculate freshness counts
+  const freshCount = updatedStations.filter(
     (station) => station.freshness === 'fresh',
   ).length
 
-  const agingCount = stations.filter(
+  const agingCount = updatedStations.filter(
     (station) => station.freshness === 'aging',
   ).length
 
-  const staleCount = stations.filter(
+  const staleCount = updatedStations.filter(
     (station) => station.freshness === 'stale',
   ).length
-    const sortedStations = [...stations].sort((a, b) => {
+
+  // Sort stations by freshness
+  const sortedStations = [...updatedStations].sort((a, b) => {
     const priority = {
       fresh: 0,
       aging: 1,
@@ -205,10 +271,10 @@ export default function MonitoringStations() {
           Sample ground selected for the hackathon demonstration.
         </p>
       </div>
-            <MonitoringStationsMap stations={stations} />
-            <PracticeRecommendation stations={stations} />
-            <PollutionDoseEstimator stations={stations} />
-            <PracticeAlerts stations={stations} />
+            <MonitoringStationsMap stations={updatedStations} />
+            <PracticeRecommendation stations={updatedStations} />
+            <PollutionDoseEstimator stations={updatedStations} />
+            <PracticeAlerts stations={updatedStations} />
       <div className="mb-4">
         <h3 className="text-lg font-semibold text-slate-900">
           Nearby Monitoring Stations
@@ -218,7 +284,7 @@ export default function MonitoringStations() {
         </p>
       </div>
 
-      {stations.length === 0 ? (
+      {updatedStations.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
           No monitoring station records are currently available.
         </p>
