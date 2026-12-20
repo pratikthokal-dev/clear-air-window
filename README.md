@@ -118,28 +118,24 @@ The frontend includes a historical readings dashboard designed to display previo
 
 ## Project Structure
 
+```text
 clear-air-window/
-|
-|-- backend/
-|   |-- lambda/
-|       |-- ingestion/
-|       |   |-- lambda_function.py
-|       |   |-- requirements.txt
-|       |
-|       |-- read-stations/
-|           |-- lambda_function.py
-|
-|-- frontend/
-|   |-- src/
-|   |   |-- components/
-|   |   |-- features/
-|   |   |-- pages/
-|   |   |-- services/
-|   |
-|   |-- package.json
-|
-|-- README.md
-|-- SUBMISSION.md
+├── backend/
+│   └── lambda/
+│       ├── ingestion/
+│       │   ├── lambda_function.py
+│       │   └── requirements.txt
+│       └── read-stations/
+│           └── lambda_function.py
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── features/
+│   │   ├── pages/
+│   │   └── services/
+│   └── package.json
+├── README.md
+└── SUBMISSION.md
 
 ## Local Development
 
