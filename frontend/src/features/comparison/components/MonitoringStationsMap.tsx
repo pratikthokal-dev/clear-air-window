@@ -10,8 +10,11 @@ import 'leaflet/dist/leaflet.css'
 
 import type { MonitoringStation } from '../../../services/airQualityApi'
 
+import type { PracticeGround } from '../types/ground'
+
 interface Props {
   stations: MonitoringStation[]
+  ground: PracticeGround
 }
 
 const DEMO_GROUND = {
@@ -79,7 +82,7 @@ function calculateDistance(
   return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-export default function MonitoringStationsMap({ stations }: Props) {
+export default function MonitoringStationsMap({ stations, ground }: Props) {
   return (
     <section className="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="p-5">
@@ -87,12 +90,12 @@ export default function MonitoringStationsMap({ stations }: Props) {
           Air Quality Monitoring Map
         </h3>
         <p className="mt-1 text-sm text-slate-500">
-          Monitoring stations around the COEP demo ground
+          Monitoring stations around  {ground.name}
         </p>
       </div>
 
       <MapContainer
-        center={[DEMO_GROUND.latitude, DEMO_GROUND.longitude]}
+        center={[ground.latitude, ground.longitude]}
         zoom={12}
         scrollWheelZoom
         className="h-[420px] w-full"
@@ -103,7 +106,7 @@ export default function MonitoringStationsMap({ stations }: Props) {
         />
 
         <Marker
-          position={[DEMO_GROUND.latitude, DEMO_GROUND.longitude]}
+          position={[ground.latitude, ground.longitude]}
           icon={groundIcon}
         >
           <Popup>
@@ -115,8 +118,8 @@ export default function MonitoringStationsMap({ stations }: Props) {
 
         {stations.map((station) => {
           const distance = calculateDistance(
-            DEMO_GROUND.latitude,
-            DEMO_GROUND.longitude,
+            ground.latitude,
+            ground.longitude,
             station.latitude,
             station.longitude,
           )

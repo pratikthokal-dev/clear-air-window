@@ -1,24 +1,20 @@
-
+import type { PracticeGround } from '../types/ground'
 import { useState } from 'react'
 import type { MonitoringStation } from '../../../services/airQualityApi'
 
 interface Props {
   stations: MonitoringStation[]
+  ground: PracticeGround
 }
 
-const GROUND = {
-  latitude: 18.5280529,
-  longitude: 73.853224,
-}
-
-function distanceFromGround(station: MonitoringStation) {
+function distanceFromGround(station: MonitoringStation, ground: PracticeGround,) {
   const toRadians = (degrees: number) => (degrees * Math.PI) / 180
-  const dLat = toRadians(station.latitude - GROUND.latitude)
-  const dLon = toRadians(station.longitude - GROUND.longitude)
+  const dLat = toRadians(station.latitude - ground.latitude)
+  const dLon = toRadians(station.longitude - ground.longitude)
 
   const a =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRadians(GROUND.latitude)) *
+    Math.cos(toRadians(ground.latitude)) *
       Math.cos(toRadians(station.latitude)) *
       Math.sin(dLon / 2) ** 2
 
@@ -44,7 +40,7 @@ function formatAge(minutes: number) {
   return `${days} ${days === 1 ? 'day' : 'days'} ago`
 }
 
-export default function PollutionDoseEstimator({ stations }: Props) {
+export default function PollutionDoseEstimator({ stations, ground }: Props) {
   const [duration, setDuration] = useState(90)
   const [breathingRate, setBreathingRate] = useState(30)
   const [selectedStationId, setSelectedStationId] = useState('auto')
@@ -69,7 +65,7 @@ export default function PollutionDoseEstimator({ stations }: Props) {
       )
     })
     .sort(
-      (a, b) => distanceFromGround(a) - distanceFromGround(b),
+      (a, b) => distanceFromGround(a, ground) - distanceFromGround(b, ground),
     )
 
   const nearestStation = usableStations[0]
@@ -200,7 +196,7 @@ export default function PollutionDoseEstimator({ stations }: Props) {
 
             <p className="mt-1 text-xs text-slate-300">
               Distance from COEP College Ground:{' '}
-              {distanceFromGround(selectedStation).toFixed(2)} km
+              {distanceFromGround(selectedStation, ground).toFixed(2)} km
             </p>
           </div>
 

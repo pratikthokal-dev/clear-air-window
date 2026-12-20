@@ -1,13 +1,9 @@
-
+import type { PracticeGround } from '../types/ground'
 import type { MonitoringStation } from '../../../services/airQualityApi'
 
 interface Props {
   stations: MonitoringStation[]
-}
-
-const GROUND = {
-  latitude: 18.5280529,
-  longitude: 73.853224,
+   ground: PracticeGround
 }
 
 function calculateDistance(
@@ -29,18 +25,18 @@ function calculateDistance(
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-export default function PracticeAlerts({ stations }: Props) {
+export default function PracticeAlerts({ stations, ground  }: Props) {
   const nearestStation = [...stations].sort(
     (a, b) =>
       calculateDistance(
-        GROUND.latitude,
-        GROUND.longitude,
+        ground.latitude,
+        ground.longitude,
         a.latitude,
         a.longitude,
       ) -
       calculateDistance(
-        GROUND.latitude,
-        GROUND.longitude,
+        ground.latitude,
+        ground.longitude,
         b.latitude,
         b.longitude,
       ),

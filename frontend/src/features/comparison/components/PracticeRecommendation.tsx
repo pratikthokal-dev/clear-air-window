@@ -1,13 +1,10 @@
 
+import type { PracticeGround } from '../types/ground'
 import type { MonitoringStation } from '../../../services/airQualityApi'
 
 interface Props {
   stations: MonitoringStation[]
-}
-
-const GROUND = {
-  latitude: 18.5280529,
-  longitude: 73.853224,
+  ground: PracticeGround
 }
 
 function isValidCoordinate(latitude: number, longitude: number) {
@@ -51,7 +48,7 @@ function isPM25(parameter: string) {
   return ['pm25', 'pm2.5', 'pm₂.₅'].includes(normalized)
 }
 
-export default function PracticeRecommendation({ stations }: Props) {
+export default function PracticeRecommendation({ stations, ground }: Props) {
   const validFreshStations = stations
     .filter(
       (station) =>
@@ -66,8 +63,8 @@ export default function PracticeRecommendation({ stations }: Props) {
     .map((station) => ({
       ...station,
       distance: calculateDistance(
-        GROUND.latitude,
-        GROUND.longitude,
+        ground.latitude,
+        ground.longitude,
         station.latitude,
         station.longitude,
       ),
@@ -123,7 +120,7 @@ export default function PracticeRecommendation({ stations }: Props) {
           Practice Suitability Assessment
         </p>
         <h3 className="mt-1 text-lg font-bold text-slate-900">
-          COEP College Ground
+          {ground.name}
         </h3>
       </div>
 
@@ -142,7 +139,7 @@ export default function PracticeRecommendation({ stations }: Props) {
               {nearestFreshStation.station_name}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {nearestFreshStation.distance.toFixed(2)} km from demo ground
+              {nearestFreshStation.distance.toFixed(2)} km from {ground.name}
             </p>
           </div>
 

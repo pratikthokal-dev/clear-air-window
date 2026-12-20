@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { Clock3, MapPin, RadioTower, RefreshCw } from 'lucide-react'
 import {
@@ -9,13 +8,9 @@ import MonitoringStationsMap from './MonitoringStationsMap'
 import PracticeRecommendation from './PracticeRecommendation'
 import PollutionDoseEstimator from './PollutionDoseEstimator'
 import PracticeAlerts from './PracticeAlerts'
+import { DEFAULT_GROUND } from '../types/ground'
 
 
-const DEMO_GROUND = {
-  name: 'COEP College Ground',
-  latitude: 18.5280529,
-  longitude: 73.853224,
-}
 
 function calculateDistance(
   lat1: number,
@@ -178,15 +173,15 @@ export default function MonitoringStations() {
 
     const elapsedMinutes = (currentTime - measurementTime) / 60000
 
-if (elapsedMinutes < 0) {
-  return {
-    ...station,
-    age_minutes: Number.NaN,
-    freshness: 'stale' as const,
-  }
-}
+    if (elapsedMinutes < 0) {
+      return {
+        ...station,
+        age_minutes: Number.NaN,
+        freshness: 'stale' as const,
+      }
+    }
 
-const ageMinutes = Math.floor(elapsedMinutes)
+    const ageMinutes = Math.floor(elapsedMinutes)
 
     const freshness =
       ageMinutes <= 60
@@ -260,21 +255,36 @@ const ageMinutes = Math.floor(elapsedMinutes)
 
 
         <h4 className="mt-2 text-lg font-bold text-slate-900">
-          {DEMO_GROUND.name}
+          {DEFAULT_GROUND.name}
         </h4>
 
         <p className="mt-1 text-sm text-slate-500">
-          Shivajinagar, Pune · {DEMO_GROUND.latitude}, {DEMO_GROUND.longitude}
+          Shivajinagar, Pune · {DEFAULT_GROUND.latitude}, {DEFAULT_GROUND.longitude}
         </p>
 
         <p className="mt-2 text-xs text-slate-400">
           Sample ground selected for the hackathon demonstration.
         </p>
       </div>
-            <MonitoringStationsMap stations={updatedStations} />
-            <PracticeRecommendation stations={updatedStations} />
-            <PollutionDoseEstimator stations={updatedStations} />
-            <PracticeAlerts stations={updatedStations} />
+        <MonitoringStationsMap
+            stations={updatedStations}
+            ground={DEFAULT_GROUND}
+          />
+
+        <PracticeRecommendation
+          stations={updatedStations}
+           ground={DEFAULT_GROUND}
+        />
+
+        <PollutionDoseEstimator
+          stations={updatedStations}
+          ground={DEFAULT_GROUND}
+        />
+
+        <PracticeAlerts
+          stations={updatedStations}
+          ground={DEFAULT_GROUND}
+        />
       <div className="mb-4">
         <h3 className="text-lg font-semibold text-slate-900">
           Nearby Monitoring Stations
@@ -318,8 +328,8 @@ const ageMinutes = Math.floor(elapsedMinutes)
               const status = getStatus(station.freshness)
 
               const distance = calculateDistance(
-                DEMO_GROUND.latitude,
-                DEMO_GROUND.longitude,
+                DEFAULT_GROUND.latitude,
+                DEFAULT_GROUND.longitude,
                 station.latitude,
                 station.longitude,
               )
